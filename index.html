@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prof. Wei | Storyboard Playground Studio</title>
+    
+    <!-- Google Fonts: Nunito -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Interact.js for Drag and Resize -->
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+    
+    <!-- Sortable.js for Timeline Drag and Drop -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    
+    <!-- html2canvas for Image Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        morandi: {
+                            pink: '#F2D5D5',
+                            blue: '#D1E8E2',
+                            green: '#D9E4DD',
+                            yellow: '#FBF7D5',
+                            dark: '#5C6D70',
+                            card: '#FCFCFC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FBF7D5;
+            background-image: radial-gradient(#E5DFB3 2px, transparent 2px);
+            background-size: 30px 30px;
+            overflow: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #D1E8E2; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A3C9C0; }
+
+        .dialog-base {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            border: 3px solid #5C6D70;
+            border-radius: 12px;
+            padding: 12px 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            min-width: 100px;
+            min-height: 50px;
+            word-break: break-word;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        .dialog-left-tail::before, .dialog-left-tail::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            border-style: solid;
+        }
+        .dialog-left-tail::before {
+            left: -15px;
+            border-width: 15px 15px 15px 0;
+            border-color: transparent #5C6D70 transparent transparent;
+        }
+        .dialog-left-tail::after {
+            left: -11px;
+            border-width: 12px 12px 12px 0;
+            border-color: transparent white transparent transparent;
+        }
+
+        .dialog-right-tail::before, .dialog-right-tail::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            border-style: solid;
+        }
+        .dialog-right-tail::before {
+            right: -15px;
+            border-width: 15px 0 15px 15px;
+            border-color: transparent transparent transparent #5C6D70;
+        }
+        .dialog-right-tail::after {
+            right: -11px;
+            border-width: 12px 0 12px 12px;
+            border-color: transparent transparent transparent white;
+        }
+
+        .dialog-cloud {
+            border-radius: 40px;
+            border: 3px dashed #5C6D70;
+        }
+
+        .dialog-narrator {
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            border: none;
+            border-radius: 0;
+            width: 100% !important;
+            left: 0 !important;
+            bottom: 0;
+        }
+
+        .character-base {
+            position: absolute;
+            z-index: 10;
+            user-select: none;
+        }
+
+        .character-name-tag {
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #5C6D70;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 2px solid #5C6D70;
+            pointer-events: none;
+        }
+
+        .resize-handle {
+            position: absolute;
+            bottom: -5px;
+            right: -5px;
+            width: 16px;
+            height: 16px;
+            background-color: #5C6D70;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: se-resize;
+            z-index: 30;
+            display: none;
+        }
+        .action-handle {
+            position: absolute;
+            top: -10px;
+            width: 24px;
+            height: 24px;
+            background-color: #EF4444;
+            color: white;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 30;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .flip-handle {
+            top: -10px;
+            left: -10px;
+            background-color: #3B82F6;
+        }
+        .delete-handle { right: -10px; }
+        
+        .interact-element:hover .resize-handle,
+        .interact-element:hover .action-handle {
+            display: flex;
+        }
+
+        .exporting .interact-element .resize-handle,
+        .exporting .interact-element .action-handle {
+            display: none !important;
+        }
+        .exporting { border: none !important; box-shadow: none !important; }
+        .exporting .ring-4 { box-shadow: none !important; border-color: transparent !important; }
+
+        .bg-decor { position: fixed; z-index: -1; opacity: 0.6; pointer-events: none; }
+    </style>
+</head>
+<body class="text-morandi-dark flex h-screen w-full">
+
+    <!-- Clouds Decor -->
+    <svg class="bg-decor top-10 left-10 w-32 h-32" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M17.5,19c-2.5,0-4.5-2-4.5-4.5c0-0.4,0.1-0.8,0.2-1.2C12.8,13.1,12.4,13,12,13c-2.8,0-5,2.2-5,5s2.2,5,5,5h5.5C19.4,23,21,21.4,21,19.5S19.4,16,17.5,16C17.5,16,17.5,19,17.5,19z M6.5,18C3.5,18,1,15.5,1,12.5S3.5,7,6.5,7c0.4,0,0.8,0.1,1.2,0.2C8.1,4.8,10.3,3,13,3c3.3,0,6,2.7,6,6c0,0.5-0.1,1-0.2,1.4c2.1,0.6,3.7,2.5,3.7,4.8c0,2.8-2.2,5-5,5h-2c0-2.2-1.8-4-4-4S7.5,18,7.5,18H6.5z"/></svg>
+    <svg class="bg-decor bottom-10 right-20 w-40 h-40" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M17.5,19c-2.5,0-4.5-2-4.5-4.5c0-0.4,0.1-0.8,0.2-1.2C12.8,13.1,12.4,13,12,13c-2.8,0-5,2.2-5,5s2.2,5,5,5h5.5C19.4,23,21,21.4,21,19.5S19.4,16,17.5,16C17.5,16,17.5,19,17.5,19z M6.5,18C3.5,18,1,15.5,1,12.5S3.5,7,6.5,7c0.4,0,0.8,0.1,1.2,0.2C8.1,4.8,10.3,3,13,3c3.3,0,6,2.7,6,6c0,0.5-0.1,1-0.2,1.4c2.1,0.6,3.7,2.5,3.7,4.8c0,2.8-2.2,5-5,5h-2c0-2.2-1.8-4-4-4S7.5,18,7.5,18H6.5z"/></svg>
+
+    <aside class="w-1/3 max-w-sm h-full overflow-y-auto p-4 flex flex-col gap-4 border-r-4 border-white/50 bg-white/40 backdrop-blur-sm shadow-lg">
+        <div class="text-center mb-2">
+            <h1 class="text-2xl font-extrabold text-morandi-dark drop-shadow-sm">Prof. Wei</h1>
+            <p class="text-sm font-bold text-gray-500">Storyboard Playground Studio</p>
+        </div>
+
+        <!-- Scene Settings -->
+        <div class="bg-morandi-yellow/40 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white">
+            <h2 class="text-lg font-bold mb-3 flex items-center gap-2 text-gray-700"><i class="ph ph-clapperboard text-xl"></i> Scene Settings</h2>
+            <input type="text" id="scene-title" placeholder="Scene Title" class="w-full mb-3 p-3 rounded-xl border border-white/60 bg-white/80 outline-none font-bold text-gray-700 shadow-inner" oninput="updateSceneState()">
+            <select id="scene-tag" class="w-full p-3 rounded-xl border border-white/60 bg-white/80 outline-none font-bold text-gray-700 shadow-inner cursor-pointer" onchange="updateSceneState()">
+                <option value="Cover">📖 Cover</option>
+                <option value="Introduction">👋 Introduction</option>
+                <option value="Rising Action">🧗 Rising Action</option>
+                <option value="Climax">🔥 Climax</option>
+                <option value="Falling Action">🍂 Falling Action</option>
+                <option value="Resolution">✨ Resolution</option>
+            </select>
+        </div>
+
+        <!-- Plot Description -->
+        <div class="bg-morandi-pink/40 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white">
+            <h2 class="text-lg font-bold mb-3 flex items-center gap-2 text-gray-700"><i class="ph ph-text-aa text-xl"></i> Plot Description</h2>
+            <textarea id="scene-plot" rows="3" placeholder="What happens in this scene? Write down the plot details..." class="w-full p-3 rounded-xl border border-white/60 bg-white/80 outline-none resize-none text-gray-700 font-medium shadow-inner" oninput="updateSceneState()"></textarea>
+        </div>
+
+        <!-- Background Settings -->
+        <div class="bg-morandi-green/40 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white">
+            <h2 class="text-lg font-bold mb-3 flex items-center gap-2 text-gray-700"><i class="ph ph-image text-xl"></i> Background</h2>
+            <div class="flex gap-2">
+                <label class="flex-1 bg-white hover:bg-green-50 text-gray-700 py-2 px-3 rounded-xl border border-white shadow-sm cursor-pointer transition-colors font-bold text-sm text-center flex items-center justify-center gap-1">
+                    <i class="ph ph-upload-simple"></i> Upload BG
+                    <input type="file" id="bg-upload" accept="image/*" class="hidden" onchange="handleBackgroundUpload(event)">
+                </label>
+                <button onclick="removeBackground()" class="flex-1 bg-white hover:bg-red-50 text-gray-600 hover:text-red-500 py-2 px-3 rounded-xl border border-white shadow-sm transition-colors font-bold text-sm flex items-center justify-center gap-1">
+                    <i class="ph ph-trash"></i> Remove
+                </button>
+            </div>
+        </div>
+
+        <!-- Characters -->
+        <div class="bg-white/60 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white">
+            <h2 class="text-lg font-bold mb-3 flex items-center gap-2 text-gray-700"><i class="ph ph-smiley text-xl"></i> Characters</h2>
+            <div class="flex gap-2 mb-3">
+                <input type="text" id="char-name" placeholder="Name (optional)" class="flex-1 p-2 rounded-xl border border-white/60 bg-white/80 focus:ring-2 focus:ring-morandi-blue outline-none text-sm font-medium shadow-inner">
+                <label class="bg-morandi-blue/60 hover:bg-morandi-blue text-gray-800 px-4 py-2 rounded-xl cursor-pointer transition-colors font-bold text-sm flex items-center justify-center whitespace-nowrap shadow-sm border border-white">
+                    Upload
+                    <input type="file" id="char-upload" accept="image/*" class="hidden" onchange="handleCharacterUpload(event)">
+                </label>
+            </div>
+            <div class="bg-white/50 p-2 rounded-xl border border-white shadow-inner">
+                <p class="text-xs text-gray-500 mb-2 font-bold uppercase tracking-wider">Library (Click to add)</p>
+                <div id="character-library" class="flex gap-2 overflow-x-auto pb-2 min-h-[60px]">
+                    <!-- Thumnails will be injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Dialog Box Settings -->
+        <div class="bg-white/60 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white relative">
+            <h2 class="text-lg font-bold mb-3 flex items-center gap-2 text-gray-700"><i class="ph ph-chat-circle-text text-xl"></i> Dialog Box</h2>
+            
+            <!-- Toolbar (Hidden by default, shown when dialog selected) -->
+            <div id="dialog-toolbar" class="hidden gap-2 mb-2 bg-white/50 p-1 rounded-xl border border-white shadow-inner">
+                <button id="btn-bold" onclick="toggleDialogBold()" class="p-1 rounded-lg bg-white shadow-sm hover:bg-gray-50 w-8 h-8 flex items-center justify-center font-serif font-bold text-lg border border-white">B</button>
+                <div class="flex items-center gap-1 bg-white px-2 rounded-lg border border-white shadow-sm flex-1">
+                    <span class="text-xs font-bold text-gray-500">Size</span>
+                    <input type="range" id="dialog-size" min="12" max="48" value="16" class="w-full accent-morandi-blue">
+                    <span id="dialog-size-label" class="text-xs w-6 text-right font-bold text-gray-600">16</span>
+                </div>
+            </div>
+            
+            <textarea id="dialog-text" rows="2" placeholder="Select dialog or type here to create..." class="w-full p-2 mb-2 rounded-xl border border-white/60 bg-white/80 focus:ring-2 focus:ring-morandi-blue outline-none transition-all resize-none shadow-inner font-medium text-gray-700" oninput="syncDialogText()"></textarea>
+            
+            <div class="grid grid-cols-5 gap-1 mb-3">
+                <button onclick="setDialogStyle('base')" class="dialog-style-btn border-2 border-morandi-blue bg-white rounded-lg p-1 text-xs font-bold text-gray-600 shadow-sm" data-style="base">Box</button>
+                <button onclick="setDialogStyle('left-tail')" class="dialog-style-btn border-2 border-transparent bg-white rounded-lg p-1 text-xs font-bold text-gray-600 shadow-sm" data-style="left-tail">Left</button>
+                <button onclick="setDialogStyle('right-tail')" class="dialog-style-btn border-2 border-transparent bg-white rounded-lg p-1 text-xs font-bold text-gray-600 shadow-sm" data-style="right-tail">Right</button>
+                <button onclick="setDialogStyle('cloud')" class="dialog-style-btn border-2 border-transparent bg-white rounded-lg p-1 text-xs font-bold text-gray-600 shadow-sm" data-style="cloud">Cloud</button>
+                <button onclick="setDialogStyle('narrator')" class="dialog-style-btn border-2 border-transparent bg-white rounded-lg p-1 text-xs font-bold text-gray-600 shadow-sm" data-style="narrator">Nar.</button>
+            </div>
+            
+            <button onclick="addDialog()" class="w-full bg-morandi-green/80 hover:bg-morandi-green text-gray-800 py-2 rounded-xl font-bold shadow-sm border border-white transition-colors flex items-center justify-center gap-2">
+                <i class="ph ph-plus-circle text-lg"></i> Add Dialog
+            </button>
+        </div>
+
+        <!-- Scene Actions -->
+        <div class="mt-auto grid grid-cols-2 gap-2 pb-4">
+            <button onclick="previewScene()" class="bg-gray-100 hover:bg-gray-200 py-2 rounded-lg font-bold text-sm shadow-sm transition-colors">Preview</button>
+            <button onclick="downloadCurrentScene(this)" class="bg-morandi-yellow hover:bg-yellow-200 py-2 rounded-lg font-bold text-sm shadow-sm transition-colors flex justify-center gap-1 items-center">Download</button>
+            <button onclick="duplicateScene()" class="bg-gray-100 hover:bg-gray-200 py-2 rounded-lg font-bold text-sm shadow-sm transition-colors">Duplicate</button>
+            <button onclick="deleteScene(this)" class="bg-red-100 hover:bg-red-200 text-red-600 py-2 rounded-lg font-bold text-sm shadow-sm transition-colors">Delete</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 h-full p-4 flex flex-col overflow-hidden">
+        <div class="h-16 shrink-0 bg-white/60 backdrop-blur-md rounded-2xl shadow-sm border border-white p-2 mb-4 flex items-center w-full">
+            <div id="timeline" class="flex gap-2 overflow-x-auto h-full w-full items-center px-2 scroll-smooth"></div>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center relative w-full h-full overflow-hidden">
+            <div id="canvas-container" class="relative bg-white shadow-2xl rounded-xl border-4 border-white w-full max-w-5xl aspect-video overflow-hidden transition-all duration-300 transform origin-center">
+                <div id="canvas-bg" class="absolute inset-0 bg-cover bg-center bg-no-repeat w-full h-full pointer-events-none"></div>
+                <div id="canvas-elements" class="absolute inset-0 w-full h-full"></div>
+            </div>
+        </div>
+
+        <div class="h-20 shrink-0 mt-6 flex justify-center items-center gap-6">
+            <button onclick="createNewScene()" class="bg-white hover:bg-morandi-blue text-morandi-dark px-8 py-3 rounded-full font-bold border-4 border-morandi-dark shadow-[4px_4px_0px_#5C6D70] active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 text-lg">
+                <i class="ph ph-plus-circle text-2xl"></i> Create New Scene
+            </button>
+            <button onclick="exportFullStory(this)" class="bg-morandi-dark hover:bg-gray-800 text-white px-8 py-3 rounded-full font-bold shadow-[4px_4px_0px_rgba(0,0,0,0.5)] active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 text-lg border-2 border-transparent">
+                <i class="ph ph-export text-2xl"></i> Export Full Story
+            </button>
+        </div>
+    </main>
+
+    <!-- Hidden container for exporting full story -->
+    <div id="export-container" class="absolute top-0 left-[-300vw] flex-col gap-4 p-8 bg-[#FBF7D5] pointer-events-none" style="width: 1280px; z-index:-9999; display: none;"></div>
+
+    <script>
+        let scenes = [];
+        let currentSceneId = null;
+        let characterLibrary = []; 
+        let currentDialogStyle = 'base';
+        let isDialogBold = false;
+        let selectedElementId = null; 
+        
+        function initApp() {
+            createNewScene();
+            
+            document.getElementById('dialog-size').addEventListener('input', (e) => {
+                document.getElementById('dialog-size-label').innerText = e.target.value;
+                updateSelectedDialogStyle();
+            });
+
+            const timelineEl = document.getElementById('timeline');
+            new Sortable(timelineEl, {
+                animation: 150,
+                ghostClass: 'opacity-50',
+                onEnd: function (evt) {
+                    const movedItem = scenes.splice(evt.oldIndex, 1)[0];
+                    scenes.splice(evt.newIndex, 0, movedItem);
+                    renderTimeline();
+                },
+            });
+            
+            // 點擊空白處取消選取
+            document.getElementById('canvas-container').addEventListener('mousedown', (e) => {
+                if(e.target.id === 'canvas-container' || e.target.id === 'canvas-bg' || e.target.id === 'canvas-elements') {
+                    selectElement(null);
+                }
+            });
+        }
+
+        function generateId(prefix = 'id') {
+            return prefix + '-' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function getCurrentScene() {
+            return scenes.find(s => s.id === currentSceneId);
+        }
+
+        function createNewScene() {
+            const newScene = {
+                id: generateId('scene'),
+                title: 'New Scene',
+                tag: 'Introduction',
+                plot: '',
+                background: null,
+                elements: []
+            };
+            scenes.push(newScene);
+            currentSceneId = newScene.id;
+            
+            syncSidebarWithState();
+            renderTimeline();
+            renderCanvas();
+        }
+
+        function syncSidebarWithState() {
+            const scene = getCurrentScene();
+            if (!scene) return;
+            document.getElementById('scene-title').value = scene.title || '';
+            document.getElementById('scene-tag').value = scene.tag || 'Introduction';
+            document.getElementById('scene-plot').value = scene.plot || '';
+        }
+
+        function updateSceneState() {
+            const scene = getCurrentScene();
+            if (!scene) return;
+            scene.title = document.getElementById('scene-title').value;
+            scene.tag = document.getElementById('scene-tag').value;
+            scene.plot = document.getElementById('scene-plot').value;
+            renderTimeline(); 
+        }
+
+        function handleBackgroundUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const scene = getCurrentScene();
+                if (scene) {
+                    scene.background = e.target.result;
+                    renderCanvas();
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = ''; 
+        }
+
+        function removeBackground() {
+            const scene = getCurrentScene();
+            if (scene) {
+                scene.background = null;
+                renderCanvas();
+            }
+        }
+
+        function handleCharacterUpload(event) {
+            const file = event.target.files[0];
+            const nameInput = document.getElementById('char-name').value;
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                characterLibrary.push({
+                    id: generateId('lib-char'),
+                    name: nameInput || 'Character',
+                    src: e.target.result
+                });
+                renderCharacterLibrary();
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+            document.getElementById('char-name').value = '';
+        }
+
+        function renderCharacterLibrary() {
+            const libContainer = document.getElementById('character-library');
+            libContainer.innerHTML = '';
+            characterLibrary.forEach(char => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'w-12 h-12 shrink-0 rounded-full border-2 border-white shadow-sm overflow-hidden cursor-pointer hover:border-morandi-blue transition-all bg-white relative group';
+                wrapper.onclick = () => addCharacterToCanvas(char);
+                
+                const img = document.createElement('img');
+                img.src = char.src;
+                img.className = 'w-full h-full object-cover';
+                
+                const tooltip = document.createElement('div');
+                tooltip.className = 'absolute bottom-full left-1/2 -translate-x-1/2 mb-1 bg-black/70 text-white text-[10px] px-2 py-1 rounded hidden group-hover:block whitespace-nowrap z-50';
+                tooltip.innerText = char.name;
+
+                wrapper.appendChild(img);
+                wrapper.appendChild(tooltip);
+                libContainer.appendChild(wrapper);
+            });
+        }
+
+        function addCharacterToCanvas(libraryChar) {
+            const scene = getCurrentScene();
+            if (!scene) return;
+            const canvasContainer = document.getElementById('canvas-container');
+            const cw = canvasContainer.clientWidth;
+            const ch = canvasContainer.clientHeight;
+
+            scene.elements.push({
+                id: generateId('el'),
+                type: 'character',
+                src: libraryChar.src,
+                name: libraryChar.name, 
+                x: cw / 2 - 50, 
+                y: ch / 2 - 50,
+                width: 120, 
+                height: 120,
+                isFlipped: false
+            });
+            renderCanvas();
+        }
+
+        // 對話框選取與屬性同步
+        function selectElement(id) {
+            selectedElementId = id;
+            document.querySelectorAll('.interact-element').forEach(el => {
+                el.classList.remove('ring-4', 'ring-blue-400');
+            });
+
+            const toolbar = document.getElementById('dialog-toolbar');
+            const dialogTextPanel = document.getElementById('dialog-text');
+            
+            if (id) {
+                const elDOM = document.getElementById(id);
+                if (elDOM) elDOM.classList.add('ring-4', 'ring-blue-400');
+                
+                const scene = getCurrentScene();
+                if(!scene) return;
+                const elState = scene.elements.find(e => e.id === id);
+                
+                if (elState && elState.type === 'dialog') {
+                    toolbar.classList.remove('hidden');
+                    toolbar.classList.add('flex');
+                    
+                    isDialogBold = elState.isBold || false;
+                    const btn = document.getElementById('btn-bold');
+                    if (isDialogBold) btn.classList.add('bg-gray-300', 'shadow-inner');
+                    else btn.classList.remove('bg-gray-300', 'shadow-inner');
+                    
+                    document.getElementById('dialog-size').value = elState.fontSize;
+                    document.getElementById('dialog-size-label').innerText = elState.fontSize;
+                    
+                    dialogTextPanel.value = elState.text;
+                    
+                    // 同步面板樣式按鈕
+                    currentDialogStyle = elState.dialogStyle;
+                    document.querySelectorAll('.dialog-style-btn').forEach(btn => {
+                        btn.classList.remove('border-morandi-blue');
+                        btn.classList.add('border-transparent');
+                    });
+                    const activeBtn = document.querySelector(`.dialog-style-btn[data-style="${currentDialogStyle}"]`);
+                    if(activeBtn) {
+                        activeBtn.classList.remove('border-transparent');
+                        activeBtn.classList.add('border-morandi-blue');
+                    }
+                } else {
+                    toolbar.classList.add('hidden');
+                    toolbar.classList.remove('flex');
+                    dialogTextPanel.value = '';
+                }
+            } else {
+                toolbar.classList.add('hidden');
+                toolbar.classList.remove('flex');
+                dialogTextPanel.value = '';
+            }
+        }
+        
+        function syncDialogText() {
+            if (!selectedElementId) return;
+            const scene = getCurrentScene();
+            const el = scene.elements.find(e => e.id === selectedElementId);
+            if (el && el.type === 'dialog') {
+                el.text = document.getElementById('dialog-text').value;
+                const textContainer = document.querySelector(`#${selectedElementId} .dialog-text-content`);
+                if (textContainer) {
+                    textContainer.innerText = el.text;
+                }
+            }
+        }
+
+        function toggleDialogBold() {
+            isDialogBold = !isDialogBold;
+            const btn = document.getElementById('btn-bold');
+            if (isDialogBold) {
+                btn.classList.add('bg-gray-300', 'shadow-inner');
+            } else {
+                btn.classList.remove('bg-gray-300', 'shadow-inner');
+            }
+            updateSelectedDialogStyle();
+        }
+
+        function updateSelectedDialogStyle() {
+            if (!selectedElementId) return;
+            const scene = getCurrentScene();
+            const el = scene.elements.find(e => e.id === selectedElementId);
+            
+            if (el && el.type === 'dialog') {
+                el.isBold = isDialogBold;
+                el.fontSize = parseInt(document.getElementById('dialog-size').value);
+                
+                const domEl = document.getElementById(selectedElementId);
+                const textContainer = domEl.querySelector('.dialog-text-content');
+                if (textContainer) {
+                    textContainer.style.fontSize = el.fontSize + 'px';
+                    textContainer.style.fontWeight = el.isBold ? 'bold' : 'normal';
+                }
+            }
+        }
+
+        // 獨立出更新 UI 按鈕的函式
+        function updateDialogStyleButtons(style) {
+            currentDialogStyle = style;
+            document.querySelectorAll('.dialog-style-btn').forEach(btn => {
+                btn.classList.remove('border-morandi-blue');
+                btn.classList.add('border-transparent');
+            });
+            const activeBtn = document.querySelector(`.dialog-style-btn[data-style="${style}"]`);
+            if(activeBtn) {
+                activeBtn.classList.remove('border-transparent');
+                activeBtn.classList.add('border-morandi-blue');
+            }
+        }
+
+        function setDialogStyle(style) {
+    currentDialogStyle = style;
+    document.querySelectorAll('.dialog-style-btn').forEach(btn => {
+        btn.classList.remove('border-morandi-blue');
+        btn.classList.add('border-transparent');
+    });
+    const activeBtn = document.querySelector(`.dialog-style-btn[data-style="${style}"]`);
+    if(activeBtn) {
+        activeBtn.classList.remove('border-transparent');
+        activeBtn.classList.add('border-morandi-blue');
+    }
+
+    // 更新選取的對話框樣式
+    if (selectedElementId) {
+        const scene = getCurrentScene();
+        const el = scene.elements.find(e => e.id === selectedElementId);
+        if (el && el.type === 'dialog') {
+            el.dialogStyle = style;
+            renderCanvas();
+        }
+    }
+}
+
+function addDialog() {
+            const scene = getCurrentScene();
+            if (!scene) return;
+
+            let textInput = document.getElementById('dialog-text').value.trim();
+            if (!textInput) {
+                textInput = "Double click to edit"; 
+            }
+            
+            const fontSize = document.getElementById('dialog-size').value;
+            const canvasContainer = document.getElementById('canvas-container');
+            const newId = generateId('el');
+
+            scene.elements.push({
+                id: newId,
+                type: 'dialog',
+                text: textInput,
+                isBold: isDialogBold,
+                fontSize: parseInt(fontSize),
+                dialogStyle: currentDialogStyle,
+                x: 50,
+                y: 50,
+                width: currentDialogStyle === 'narrator' ? canvasContainer.clientWidth : 200,
+                height: 0, 
+                isFlipped: false
+            });
+            
+            renderCanvas();
+            // 自動選取新對話框以顯示工具列
+            selectElement(newId);
+        }
+
+        function renderCanvas() {
+            const scene = getCurrentScene();
+            if (!scene) return;
+
+            const bgEl = document.getElementById('canvas-bg');
+            if (scene.background) {
+                bgEl.style.backgroundImage = `url(${scene.background})`;
+            } else {
+                bgEl.style.backgroundImage = 'none';
+            }
+
+            const container = document.getElementById('canvas-elements');
+            container.innerHTML = '';
+
+            scene.elements.forEach(el => {
+                const domEl = document.createElement('div');
+                domEl.id = el.id;
+                domEl.className = `interact-element ${el.type === 'character' ? 'character-base' : 'dialog-base'}`;
+                
+                // 保留選取狀態
+                if (el.id === selectedElementId) {
+                    domEl.classList.add('ring-4', 'ring-blue-400');
+                }
+                
+                domEl.onmousedown = (e) => {
+                    selectElement(el.id);
+                };
+                
+                domEl.setAttribute('data-x', el.x);
+        domEl.setAttribute('data-y', el.y);
+        domEl.style.transform = `translate(${el.x}px, ${el.y}px)`;
+        domEl.style.width = el.width + 'px';
+        if(el.height) {
+            domEl.style.height = el.height + 'px';
+        }
+
+        if (el.type === 'character') {
+            const imgWrapper = document.createElement('div');
+                    imgWrapper.className = 'w-full h-full rounded-full overflow-hidden border-4 border-white shadow-sm pointer-events-none bg-white';
+                    const img = document.createElement('img');
+                    img.src = el.src;
+                    img.className = 'w-full h-full object-cover pointer-events-none';
+                    if (el.isFlipped) img.style.transform = 'scaleX(-1)';
+                    imgWrapper.appendChild(img);
+                    domEl.appendChild(imgWrapper);
+                    
+                    if (el.name && el.name !== 'Character') {
+                        const nameTag = document.createElement('div');
+                        nameTag.className = 'character-name-tag font-sans';
+                        nameTag.innerText = el.name;
+                        domEl.appendChild(nameTag);
+            }
+
+        } else if (el.type === 'dialog') {
+            const textContainer = document.createElement('div');
+            textContainer.className = 'dialog-text-content w-full h-full outline-none whitespace-pre-wrap';
+            textContainer.innerText = el.text;
+            textContainer.style.fontSize = el.fontSize + 'px';
+            if (el.isBold) textContainer.style.fontWeight = 'bold';
+            
+            // 雙擊編輯文字
+                    textContainer.ondblclick = (e) => {
+                        e.stopPropagation(); 
+                        textContainer.contentEditable = true;
+                        textContainer.focus();
+                        interact(domEl).draggable(false);
+                    };
+                    
+                    textContainer.onblur = (e) => {
+                        textContainer.contentEditable = false;
+                        el.text = textContainer.innerText;
+                        interact(domEl).draggable(true);
+                        
+                        if (selectedElementId === el.id) {
+                            document.getElementById('dialog-text').value = el.text;
+                        }
+                    };
+                    
+                    textContainer.oninput = (e) => {
+                        el.text = textContainer.innerText;
+                        if (selectedElementId === el.id) {
+                            document.getElementById('dialog-text').value = el.text;
+                        }
+                    };
+
+                    domEl.appendChild(textContainer);
+                    
+                    if (el.dialogStyle === 'left-tail') domEl.classList.add('dialog-left-tail');
+                    if (el.dialogStyle === 'right-tail') domEl.classList.add('dialog-right-tail');
+                    if (el.dialogStyle === 'cloud') domEl.classList.add('dialog-cloud');
+                    if (el.dialogStyle === 'narrator') domEl.classList.add('dialog-narrator');
+                    
+                    if (el.isFlipped) {
+                        if (domEl.classList.contains('dialog-left-tail')) {
+                            domEl.classList.remove('dialog-left-tail'); domEl.classList.add('dialog-right-tail');
+                        } else if (domEl.classList.contains('dialog-right-tail')) {
+                            domEl.classList.remove('dialog-right-tail'); domEl.classList.add('dialog-left-tail');
+                        }
+                    }
+                }
+
+                // 加入控制按鈕
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'action-handle delete-handle';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.onclick = (e) => { e.stopPropagation(); removeElement(el.id); };
+                domEl.appendChild(deleteBtn);
+
+                if (el.type === 'character' || el.dialogStyle === 'left-tail' || el.dialogStyle === 'right-tail') {
+                    const flipBtn = document.createElement('div');
+                    flipBtn.className = 'action-handle flip-handle';
+                    flipBtn.innerHTML = '<i class="ph ph-arrows-left-right"></i>';
+                    flipBtn.onclick = (e) => { e.stopPropagation(); toggleFlip(el.id); };
+                    domEl.appendChild(flipBtn);
+                }
+
+                if (el.dialogStyle !== 'narrator') {
+                    const resizeHandle = document.createElement('div');
+                    resizeHandle.className = 'resize-handle';
+                    domEl.appendChild(resizeHandle);
+                } else {
+                    domEl.style.transform = `translate(0px, 0px)`;
+                    domEl.setAttribute('data-x', 0);
+                    domEl.setAttribute('data-y', 0);
+                }
+
+                container.appendChild(domEl);
+            });
+        }
+
+        function removeElement(id) {
+            const scene = getCurrentScene();
+            if(scene) {
+                scene.elements = scene.elements.filter(e => e.id !== id);
+                if (selectedElementId === id) selectElement(null);
+                renderCanvas();
+            }
+        }
+
+        function toggleFlip(id) {
+            const scene = getCurrentScene();
+            if(scene) {
+                const el = scene.elements.find(e => e.id === id);
+                if(el) {
+                    el.isFlipped = !el.isFlipped;
+                    renderCanvas();
+                }
+            }
+        }
+
+        interact('.interact-element')
+            .draggable({
+                inertia: true,
+                modifiers: [
+                    interact.modifiers.restrictRect({
+                        restriction: '#canvas-container',
+                        endOnly: false
+                    })
+                ],
+                autoScroll: true,
+                listeners: {
+                    move: dragMoveListener,
+                    end: updateElementState
+                }
+            })
+            .resizable({
+                edges: { left: false, right: '.resize-handle', bottom: '.resize-handle', top: false },
+                modifiers: [
+                    interact.modifiers.restrictEdges({ outer: '#canvas-container' }),
+                    interact.modifiers.restrictSize({ min: { width: 50, height: 50 } })
+                ],
+                inertia: true,
+                listeners: {
+                    move: resizeMoveListener,
+                    end: updateElementState
+                }
+            });
+
+        function dragMoveListener(event) {
+            const target = event.target;
+            if(target.classList.contains('dialog-narrator')) return;
+
+            const x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+            const y = (parseFloat(target.getAttribute('data-y')) || 0) + event.dy;
+
+            target.style.transform = `translate(${x}px, ${y}px)`;
+            target.setAttribute('data-x', x);
+            target.setAttribute('data-y', y);
+        }
+
+        function resizeMoveListener(event) {
+            const target = event.target;
+            if(target.classList.contains('dialog-narrator')) return;
+
+            let x = (parseFloat(target.getAttribute('data-x')) || 0);
+    let y = (parseFloat(target.getAttribute('data-y')) || 0);
+
+    target.style.width = event.rect.width + 'px';
+    if(target.classList.contains('character-base')){
+         target.style.height = event.rect.width + 'px';
+    } else {
+         target.style.height = event.rect.height + 'px';
+    }
+
+    x += event.deltaRect.left;
+    y += event.deltaRect.top;
+
+    target.style.transform = `translate(${x}px, ${y}px)`;
+            target.setAttribute('data-x', x);
+            target.setAttribute('data-y', y);
+        }
+
+        function updateElementState(event) {
+    const target = event.target;
+    const id = target.id;
+    const scene = getCurrentScene();
+    if(!scene) return;
+
+    const elState = scene.elements.find(e => e.id === id);
+    if(elState) {
+        elState.x = parseFloat(target.getAttribute('data-x')) || 0;
+        elState.y = parseFloat(target.getAttribute('data-y')) || 0;
+        elState.width = parseFloat(target.style.width);
+        elState.height = parseFloat(target.style.height);
+    }
+}
+
+function renderTimeline() {
+            const container = document.getElementById('timeline');
+            container.innerHTML = '';
+
+            scenes.forEach((scene, index) => {
+                const node = document.createElement('div');
+                const isActive = scene.id === currentSceneId;
+                
+                node.className = `shrink-0 px-4 py-2 rounded-full cursor-pointer font-bold text-sm transition-all border-2 flex flex-col items-center justify-center min-w-[120px] 
+                    ${isActive ? 'bg-morandi-blue border-teal-300 text-teal-900 shadow-md scale-105' : 'bg-gray-100 border-gray-200 text-gray-500 hover:bg-gray-200'}`;
+                
+                node.onclick = () => {
+                    currentSceneId = scene.id;
+                    syncSidebarWithState();
+                    renderTimeline();
+                    renderCanvas();
+                    selectElement(null);
+                };
+
+                const tagSpan = document.createElement('span');
+                tagSpan.className = 'text-[10px] uppercase tracking-wider opacity-70';
+                tagSpan.innerText = scene.tag;
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'truncate w-full text-center';
+                titleSpan.innerText = scene.title || `Scene ${index + 1}`;
+
+                node.appendChild(tagSpan);
+                node.appendChild(titleSpan);
+                container.appendChild(node);
+            });
+        }
+
+        function duplicateScene() {
+            const current = getCurrentScene();
+            if(!current) return;
+
+            const newScene = JSON.parse(JSON.stringify(current));
+            newScene.id = generateId('scene');
+            newScene.title = current.title + ' (Copy)';
+            
+            newScene.elements.forEach(el => { el.id = generateId('el'); });
+
+            const currentIndex = scenes.findIndex(s => s.id === currentSceneId);
+            scenes.splice(currentIndex + 1, 0, newScene);
+            currentSceneId = newScene.id;
+
+            syncSidebarWithState();
+            renderTimeline();
+            renderCanvas();
+            selectElement(null);
+        }
+
+        function deleteScene(btn) {
+            if (scenes.length <= 1) {
+                const originalText = btn.innerText;
+                btn.innerText = "Cannot delete last scene!";
+                setTimeout(() => btn.innerText = originalText, 1500);
+                return;
+            }
+
+            const currentIndex = scenes.findIndex(s => s.id === currentSceneId);
+            scenes.splice(currentIndex, 1);
+            
+            currentSceneId = scenes[Math.max(0, currentIndex - 1)].id;
+            
+            syncSidebarWithState();
+            renderTimeline();
+            renderCanvas();
+            selectElement(null);
+        }
+
+        let isPreviewing = false;
+        function previewScene() {
+            const container = document.getElementById('canvas-container');
+            let backdrop = document.getElementById('preview-backdrop');
+            
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.id = 'preview-backdrop';
+                backdrop.className = 'fixed inset-0 bg-black/80 z-[9998] hidden flex-col items-center justify-start pt-10 text-white cursor-pointer transition-opacity';
+                backdrop.innerHTML = '<p class="text-xl font-bold tracking-widest bg-black/50 px-6 py-2 rounded-full shadow-lg"><i class="ph ph-x-circle align-middle text-2xl mr-2"></i>Click anywhere to close preview</p>';
+                backdrop.onclick = previewScene; 
+                document.body.appendChild(backdrop);
+            }
+
+            isPreviewing = !isPreviewing;
+            selectElement(null); 
+
+            if(isPreviewing) {
+                backdrop.classList.remove('hidden');
+                backdrop.classList.add('flex');
+                container.classList.add('exporting');
+                container.style.position = 'fixed';
+                container.style.top = '50%';
+                container.style.left = '50%';
+                container.style.transform = 'translate(-50%, -50%) scale(1.3)';
+                container.style.zIndex = '9999';
+                container.style.boxShadow = '0 25px 50px -12px rgba(0, 0, 0, 1)';
+            } else {
+                backdrop.classList.add('hidden');
+                backdrop.classList.remove('flex');
+                container.classList.remove('exporting');
+                container.style.position = 'relative';
+                container.style.top = 'auto';
+                container.style.left = 'auto';
+                container.style.transform = 'none';
+                container.style.zIndex = 'auto';
+                container.style.boxShadow = '';
+            }
+        }
+
+        async function downloadCurrentScene(btn) {
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Saving...';
+            btn.disabled = true;
+            selectElement(null);
+            
+            const canvasContainer = document.getElementById('canvas-container');
+            
+            const oldTransform = canvasContainer.style.transform;
+            const oldTransition = canvasContainer.style.transition;
+            canvasContainer.style.transform = 'none';
+            canvasContainer.style.transition = 'none';
+            canvasContainer.classList.add('exporting'); 
+            
+            await new Promise(r => setTimeout(r, 300));
+            
+            try {
+                const canvas = await html2canvas(canvasContainer, { 
+                    useCORS: true,
+                    scale: 2, 
+                    backgroundColor: '#ffffff',
+                    logging: false
+                });
+                
+                const link = document.createElement('a');
+                link.download = `${getCurrentScene().title || 'Scene'}.png`;
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link); 
+                link.click();
+                document.body.removeChild(link); 
+            } catch (err) {
+                console.error("Export failed", err);
+                btn.innerHTML = 'Failed!';
+                await new Promise(r => setTimeout(r, 1500));
+            } finally {
+                canvasContainer.style.transform = oldTransform;
+                canvasContainer.style.transition = oldTransition;
+                canvasContainer.classList.remove('exporting');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function createStaticSceneDOM(scene) {
+            const liveCanvas = document.getElementById('canvas-container');
+            const liveW = liveCanvas.clientWidth;
+            const liveH = liveCanvas.clientHeight;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'relative overflow-hidden bg-white border-2 border-gray-800 rounded-xl mb-8 flex-shrink-0';
+            wrapper.style.width = liveW + 'px';
+            wrapper.style.height = liveH + 'px';
+            
+            const bg = document.createElement('div');
+            bg.className = 'absolute inset-0 bg-cover bg-center';
+            if(scene.background) bg.style.backgroundImage = `url('${scene.background}')`; 
+            wrapper.appendChild(bg);
+
+            scene.elements.forEach(el => {
+        const domEl = document.createElement('div');
+        domEl.className = `absolute ${el.type === 'character' ? '' : 'dialog-base'}`;
+        domEl.style.transform = `translate(${el.x}px, ${el.y}px)`;
+        domEl.style.width = el.width + 'px';
+        if(el.height) {
+            domEl.style.height = el.height + 'px';
+        }
+
+        if (el.type === 'character') {
+            const imgWrapper = document.createElement('div');
+                    imgWrapper.className = 'w-full h-full rounded-full overflow-hidden border-4 border-white shadow-sm pointer-events-none bg-white';
+                    const img = document.createElement('img');
+                    img.src = el.src;
+                    img.className = 'w-full h-full object-cover pointer-events-none';
+                    if (el.isFlipped) img.style.transform = 'scaleX(-1)';
+                    imgWrapper.appendChild(img);
+                    domEl.appendChild(imgWrapper);
+                    
+                    if (el.name && el.name !== 'Character') {
+                        const nameTag = document.createElement('div');
+                        nameTag.className = 'character-name-tag font-sans';
+                        nameTag.innerText = el.name;
+                domEl.appendChild(nameTag);
+            }
+        } else {
+            const textContainer = document.createElement('div');
+            textContainer.className = 'dialog-text-content w-full h-full outline-none whitespace-pre-wrap';
+            textContainer.innerText = el.text;
+            textContainer.style.fontSize = el.fontSize + 'px';
+            if (el.isBold) textContainer.style.fontWeight = 'bold';
+            domEl.appendChild(textContainer);
+            
+            if (el.dialogStyle === 'left-tail') domEl.classList.add('dialog-left-tail');
+            if (el.dialogStyle === 'right-tail') domEl.classList.add('dialog-right-tail');
+            if (el.dialogStyle === 'cloud') domEl.classList.add('dialog-cloud');
+            if (el.dialogStyle === 'narrator') domEl.classList.add('dialog-narrator');
+            
+            if (el.isFlipped) {
+                        if (domEl.classList.contains('dialog-left-tail')) {
+                            domEl.classList.remove('dialog-left-tail'); domEl.classList.add('dialog-right-tail');
+                        } else if (domEl.classList.contains('dialog-right-tail')) {
+                            domEl.classList.remove('dialog-right-tail'); domEl.classList.add('dialog-left-tail');
+                        }
+                    }
+                }
+                wrapper.appendChild(domEl);
+            });
+
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'w-full bg-gray-50 p-4 border-b-2 border-x-2 border-gray-800 rounded-b-xl -mt-8 pt-10 relative z-[-1] mb-12';
+            infoDiv.innerHTML = `
+                <h3 class="text-xl font-bold text-morandi-dark mb-1">${scene.title} <span class="text-sm bg-morandi-blue px-2 py-1 rounded ml-2">${scene.tag}</span></h3>
+                <p class="text-gray-600 text-lg">${scene.plot || 'No description provided.'}</p>
+            `;
+
+            const section = document.createElement('div');
+            section.appendChild(wrapper);
+            section.appendChild(infoDiv);
+
+            return section;
+        }
+
+        async function exportFullStory(btn) {
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin text-xl"></i> Exporting...';
+            btn.disabled = true;
+
+            selectElement(null); 
+
+            const exportContainer = document.getElementById('export-container');
+    const liveCanvas = document.getElementById('canvas-container');
+    const liveW = liveCanvas.clientWidth;
+    
+    // 將匯出容器寬度設定為當前畫布寬度 + 邊距，防止排版被壓縮
+    exportContainer.style.width = (liveW + 100) + 'px';
+    exportContainer.style.position = 'fixed';
+    exportContainer.style.left = '0';
+    exportContainer.style.top = '0';
+    exportContainer.style.zIndex = '-9999';
+    exportContainer.style.pointerEvents = 'none';
+    exportContainer.innerHTML = ''; 
+    exportContainer.style.display = 'flex'; // 暫時顯示出來以利截圖測量
+
+    const header = document.createElement('div');
+            header.className = 'text-center py-8 mb-8 border-b-4 border-morandi-dark';
+            header.innerHTML = '<h1 class="text-5xl font-extrabold font-sans text-morandi-dark">Storyboard Full Export</h1>';
+            exportContainer.appendChild(header);
+
+            scenes.forEach(scene => {
+                const sceneDOM = createStaticSceneDOM(scene);
+                exportContainer.appendChild(sceneDOM);
+            });
+
+            try {
+                await new Promise(r => setTimeout(r, 800)); 
+
+                const canvas = await html2canvas(exportContainer, {
+                    useCORS: true,
+                    scale: 1.5,
+                    backgroundColor: '#FBF7D5' 
+                });
+                
+                const link = document.createElement('a');
+                link.download = `Full_Storyboard.png`;
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link); 
+                link.click();
+                document.body.removeChild(link); 
+            } catch (err) {
+                console.error("Full Export failed", err);
+                btn.innerHTML = 'Export Failed!';
+                await new Promise(r => setTimeout(r, 2000));
+            } finally {
+                if (btn.innerHTML !== 'Export Failed!') btn.innerHTML = originalHTML;
+                btn.disabled = false;
+                exportContainer.innerHTML = ''; 
+                exportContainer.style.display = 'none'; 
+            }
+        }
+
+        // Boot up
+        window.onload = initApp;
+    </script>
+</body>
+</html>
